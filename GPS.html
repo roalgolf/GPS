@@ -3,20 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Dirty 22 · GPS</title>
+  <title>GPS</title>
   <style>
     :root {
       --red: #7f1d1d;
       --darkred: #581111;
-      --dk-green: #14532d;
       --history-green: #006b54;
       --history-green-dark: #004c3b;
       --alabaster: #f7f5f0;
       --white: #ffffff;
       --ink: #18181b;
-      --dk-slate: #475569;
       --border: #d6d3cb;
-      --accent-gold: #eab308;
     }
 
     * {
@@ -29,7 +26,6 @@
       background: #111315;
       color: var(--ink);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      -webkit-text-size-adjust: 100%;
       overflow-x: hidden;
     }
 
@@ -38,10 +34,8 @@
       margin: 0 auto;
       min-height: 100dvh;
       background: var(--alabaster);
-      padding-bottom: calc(18px + env(safe-area-inset-bottom));
     }
 
-    /* Topbar */
     .topbar {
       position: sticky;
       top: 0;
@@ -53,17 +47,10 @@
       padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
       background: linear-gradient(180deg, var(--red), var(--darkred));
       color: var(--white);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
     }
 
     body.history-mode .topbar {
       background: linear-gradient(180deg, var(--history-green), var(--history-green-dark));
-    }
-
-    .brand {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
     }
 
     .brand-title {
@@ -71,61 +58,30 @@
       font-weight: 900;
       letter-spacing: 0.4px;
       text-transform: uppercase;
-      line-height: 1.1;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .brand-sub {
-      font-size: 11px;
-      font-weight: 700;
-      opacity: 0.88;
-      margin-top: 2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .topbar-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .pill-btn {
+    .back-btn {
       appearance: none;
-      border: 1.5px solid rgba(255, 255, 255, 0.72);
-      background: rgba(0, 0, 0, 0.24);
+      border: 1.5px solid rgba(255, 255, 255, 0.78);
+      background: rgba(0, 0, 0, 0.25);
       color: var(--white);
       border-radius: 999px;
-      padding: 6px 11px;
-      font-size: 11.5px;
+      padding: 6px 12px;
+      font-size: 12px;
       font-weight: 800;
-      letter-spacing: 0.2px;
       cursor: pointer;
-      text-decoration: none;
       white-space: nowrap;
     }
 
-    .pill-btn.active {
-      background: var(--white);
-      color: var(--darkred);
-      border-color: var(--white);
-    }
-
-    body.history-mode .pill-btn.active {
-      color: var(--history-green-dark);
-    }
-
-    .pill-btn:active {
+    .back-btn:active {
       transform: scale(0.95);
     }
 
-    /* Cards */
     .sc-card {
-      margin: 10px 10px 0;
+      margin: 10px;
       background: var(--white);
       border: 1px solid var(--border);
       border-radius: 16px;
@@ -137,7 +93,6 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
       padding: 10px 12px;
       background: var(--darkred);
       color: var(--white);
@@ -149,62 +104,44 @@
 
     .sc-title {
       margin: 0;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 900;
+      text-transform: uppercase;
       letter-spacing: 0.3px;
-      text-transform: uppercase;
     }
 
-    .history-badge {
-      display: none;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.2);
-      border: 1px solid rgba(255, 255, 255, 0.55);
-      font-size: 10.5px;
-      font-weight: 900;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
+    .gps-body {
+      padding: 12px;
     }
 
-    body.history-mode .history-badge {
-      display: inline-block;
-    }
-
-    .card-body {
-      padding: 10px;
-    }
-
-    /* GPS Hero */
     .gps-hero {
       background: linear-gradient(160deg, var(--red), var(--darkred));
       color: var(--white);
       border-radius: 14px;
-      padding: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 14px 12px;
+      text-align: center;
     }
 
     body.history-mode .gps-hero {
       background: linear-gradient(160deg, var(--history-green), var(--history-green-dark));
     }
 
-    .gps-hero-top {
+    .gps-hole-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      margin-bottom: 12px;
     }
 
-    .gps-hole-pill {
+    .gps-pill {
       background: rgba(0, 0, 0, 0.28);
       border: 1.5px solid rgba(255, 255, 255, 0.65);
       border-radius: 999px;
       padding: 5px 11px;
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 900;
-      letter-spacing: 0.3px;
       text-transform: uppercase;
-      white-space: nowrap;
     }
 
     .gps-select {
@@ -217,7 +154,6 @@
       color: var(--white);
       font-size: 12px;
       font-weight: 800;
-      cursor: pointer;
     }
 
     .gps-select option {
@@ -225,511 +161,158 @@
       color: var(--ink);
     }
 
-    .gps-yardages {
+    .gps-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
-      margin-top: 12px;
     }
 
-    .gps-yard-box {
+    .gps-box {
       background: var(--alabaster);
       color: var(--ink);
       border-radius: 12px;
       padding: 10px 6px;
-      text-align: center;
     }
 
-    .gps-yard-box.center {
-      border: 2px solid var(--accent-gold);
-    }
-
-    .gps-yard-label {
+    .gps-box-label {
       display: block;
       font-size: 10px;
       font-weight: 900;
-      color: var(--dk-slate);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    .gps-yard-val {
-      display: block;
-      margin-top: 2px;
-      font-size: 30px;
-      line-height: 1.05;
-      font-weight: 900;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .gps-yard-box.center .gps-yard-val {
-      color: var(--darkred);
-    }
-
-    body.history-mode .gps-yard-box.center .gps-yard-val {
-      color: var(--history-green-dark);
-    }
-
-    .gps-meta-strip {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-top: 10px;
-      font-size: 11.5px;
-      font-weight: 800;
-      flex-wrap: wrap;
-    }
-
-    .gps-controls {
-      display: flex;
-      gap: 6px;
-      margin-top: 10px;
-    }
-
-    .gps-btn {
-      flex: 1;
-      padding: 8px 10px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--alabaster);
-      color: var(--ink);
-      font-size: 11.5px;
-      font-weight: 900;
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
-      cursor: pointer;
-    }
-
-    .gps-btn.primary {
-      background: var(--darkred);
-      color: var(--white);
-      border-color: var(--darkred);
-    }
-
-    body.history-mode .gps-btn.primary {
-      background: var(--history-green);
-      border-color: var(--history-green);
-    }
-
-    .gps-btn:active {
-      transform: scale(0.97);
-    }
-
-    /* Hole Stepper */
-    .hole-strip {
-      display: grid;
-      grid-template-columns: repeat(9, 1fr);
-      gap: 4px;
-      margin-top: 8px;
-    }
-
-    .hole-chip {
-      border: 1px solid var(--border);
-      background: var(--alabaster);
-      color: var(--ink);
-      border-radius: 8px;
-      padding: 6px 0;
-      font-size: 11.5px;
-      font-weight: 800;
-      cursor: pointer;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .hole-chip.active {
-      background: var(--darkred);
-      color: var(--white);
-      border-color: var(--darkred);
-    }
-
-    body.history-mode .hole-chip.active {
-      background: var(--history-green);
-      border-color: var(--history-green);
-    }
-
-    /* Table */
-    .sc-table-wrap {
-      width: 100%;
-      overflow-x: hidden;
-    }
-
-    .sc-table {
-      width: 100%;
-      border-collapse: collapse;
-      table-layout: fixed;
-      font-size: 12px;
-    }
-
-    .sc-group-row th {
-      background: #e9e5dc;
-      color: var(--ink);
-      font-size: 10.5px;
-      font-weight: 900;
       text-transform: uppercase;
       letter-spacing: 0.4px;
-      padding: 7px 6px;
-      border-bottom: 1px solid var(--border);
-      text-align: center;
+      opacity: 0.75;
     }
 
-    .sc-group-row th:first-child {
-      text-align: left;
-      padding-left: 10px;
-    }
-
-    .sc-table td {
-      padding: 8px 6px;
-      border-bottom: 1px solid #ece9e2;
-      font-weight: 800;
+    .gps-box-val {
+      display: block;
+      margin-top: 2px;
+      font-size: 28px;
+      font-weight: 900;
       font-variant-numeric: tabular-nums;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
 
-    .sc-label-cell {
-      text-align: left;
-      padding-left: 10px;
-      color: var(--ink);
-    }
-
-    .sc-num-cell {
-      text-align: center;
-      color: var(--darkred);
-    }
-
-    body.history-mode .sc-num-cell {
-      color: var(--history-green-dark);
-    }
-
-    .sc-acc-cell {
-      text-align: center;
-      color: var(--dk-slate);
-      font-size: 11px;
-    }
-
-    .toast {
-      position: fixed;
-      left: 50%;
-      bottom: calc(18px + env(safe-area-inset-bottom));
-      transform: translateX(-50%) translateY(16px);
-      background: rgba(24, 24, 27, 0.94);
-      color: var(--white);
-      padding: 8px 14px;
-      border-radius: 999px;
+    .gps-status {
+      margin-top: 10px;
       font-size: 12px;
       font-weight: 800;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s, transform 0.2s;
-      z-index: 50;
-      white-space: nowrap;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
+      opacity: 0.92;
     }
   </style>
 </head>
 <body>
   <div class="app">
     <header class="topbar">
-      <div class="brand">
-        <span class="brand-title" id="courseTitle">Dirty 22 · GPS</span>
-        <span class="brand-sub" id="courseSubtitle">Live Yardages &amp; Pins</span>
-      </div>
-      <div class="topbar-actions">
-        <button type="button" class="pill-btn active" id="modeLiveBtn" onclick="setHistoryMode(false)">Live</button>
-        <button type="button" class="pill-btn" id="modeHistBtn" onclick="setHistoryMode(true)">History</button>
-      </div>
+      <span class="brand-title" id="gpsCourseTitle">GPS</span>
+      <button type="button" class="back-btn" onclick="goBackToScorecard()">Scorecard</button>
     </header>
 
     <section class="sc-card">
       <div class="sc-header">
-        <h1 class="sc-title" id="gpsCardTitle">Hole GPS</h1>
-        <span class="history-badge">Past Round</span>
+        <h1 class="sc-title" id="gpsHoleHeading">Hole 1</h1>
+        <button type="button" class="back-btn" style="padding:4px 10px;font-size:11px;" onclick="refreshFix()">Refresh</button>
       </div>
-      <div class="card-body">
+      <div class="gps-body">
         <div class="gps-hero">
-          <div class="gps-hero-top">
-            <span class="gps-hole-pill" id="holeMetaPill">Hole 1 · Par 4 · HCP —</span>
-            <select id="holeSelect" class="gps-select" aria-label="Select hole" onchange="setHole(this.value)"></select>
+          <div class="gps-hole-row">
+            <span class="gps-pill" id="gpsHolePill">Hole 1</span>
+            <select id="gpsHoleSelect" class="gps-select" aria-label="Select hole" onchange="setHole(this.value)"></select>
           </div>
-
-          <div class="gps-yardages">
-            <div class="gps-yard-box">
-              <span class="gps-yard-label">Front</span>
-              <span class="gps-yard-val" id="frontYds">—</span>
+          <div class="gps-grid">
+            <div class="gps-box">
+              <span class="gps-box-label">Front</span>
+              <span class="gps-box-val" id="frontVal">—</span>
             </div>
-            <div class="gps-yard-box center">
-              <span class="gps-yard-label">Center</span>
-              <span class="gps-yard-val" id="centerYds">—</span>
+            <div class="gps-box">
+              <span class="gps-box-label">Center</span>
+              <span class="gps-box-val" id="centerVal">—</span>
             </div>
-            <div class="gps-yard-box">
-              <span class="gps-yard-label">Back</span>
-              <span class="gps-yard-val" id="backYds">—</span>
+            <div class="gps-box">
+              <span class="gps-box-label">Back</span>
+              <span class="gps-box-val" id="backVal">—</span>
             </div>
           </div>
-
-          <div class="gps-meta-strip">
-            <span id="fixStatus">Waiting for GPS fix…</span>
-            <button type="button" class="pill-btn" onclick="refreshFix()">Update Fix</button>
-          </div>
+          <div class="gps-status" id="gpsStatus">Waiting for location…</div>
         </div>
-
-        <div class="hole-strip" id="holeStrip"></div>
-
-        <div class="gps-controls">
-          <button type="button" class="gps-btn primary" onclick="savePin('center')">Pin Center</button>
-          <button type="button" class="gps-btn" onclick="savePin('front')">Pin Front</button>
-          <button type="button" class="gps-btn" onclick="savePin('back')">Pin Back</button>
-          <button type="button" class="gps-btn" onclick="exportPins()">Export</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="sc-card">
-      <div class="sc-header">
-        <h2 class="sc-title" style="font-size:13px;">Targets &amp; Coordinates</h2>
-      </div>
-      <div class="sc-table-wrap">
-        <table class="sc-table">
-          <thead>
-            <tr class="sc-group-row">
-              <th style="width:44%;">Target</th>
-              <th style="width:20%;">Yards</th>
-              <th style="width:36%;">Lat / Lng</th>
-            </tr>
-          </thead>
-          <tbody id="targetsBody"></tbody>
-        </table>
       </div>
     </section>
   </div>
 
-  <div class="toast" id="toast"></div>
-
   <script>
-    const STORAGE_KEY = 'd22_gps_pins_v1';
     const M_TO_YDS = 1.0936133;
-
-    let currentCourse = 'Creekside / COMBO';
     let currentHole = 1;
     let lastCoords = null;
-    let accuracyM = null;
-    let watchId = null;
+    let accuracyYds = null;
 
-    // Optional hole metadata (Par / HCP) synced from parent Index.html or Code.gs
-    let holeMeta = {};
-
-    // Stored pins: { [course]: { [hole]: { front, center, back, hazards: [] } } }
-    let pinsStore = loadPins_();
-
-    function loadPins_() {
-      try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      } catch (_) {
-        return {};
+    function goBackToScorecard() {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'closeGps' }, '*');
+        return;
+      }
+      if (window.history.length > 1) {
+        window.history.back();
+      } else {
+        window.location.href = './';
       }
     }
 
-    function savePinsStore_() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(pinsStore));
-      } catch (_) {}
+    function setHole(h) {
+      const n = Number(h);
+      if (Number.isInteger(n) && n >= 1 && n <= 18) {
+        currentHole = n;
+        render();
+      }
     }
 
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.remove('show'), 1800);
+    function refreshFix() {
+      const status = document.getElementById('gpsStatus');
+      if (!navigator.geolocation) {
+        status.textContent = 'GPS unavailable';
+        return;
+      }
+      status.textContent = 'Updating GPS…';
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          lastCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          accuracyYds = Math.round((pos.coords.accuracy || 0) * M_TO_YDS);
+          render();
+        },
+        err => {
+          status.textContent = err && err.message ? err.message : 'Location blocked';
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
+      );
     }
 
-    function setHistoryMode(isHistory) {
-      document.body.classList.toggle('history-mode', Boolean(isHistory));
-      document.getElementById('modeLiveBtn').classList.toggle('active', !isHistory);
-      document.getElementById('modeHistBtn').classList.toggle('active', Boolean(isHistory));
-      document.getElementById('courseSubtitle').textContent = isHistory
-        ? 'Archived Round Theme'
-        : 'Live Yardages & Pins';
+    function render() {
+      document.getElementById('gpsHoleHeading').textContent = `Hole ${currentHole}`;
+      document.getElementById('gpsHolePill').textContent = `Hole ${currentHole}`;
+      document.getElementById('gpsHoleSelect').value = String(currentHole);
+      document.getElementById('gpsStatus').textContent = lastCoords
+        ? `${lastCoords.lat.toFixed(5)}, ${lastCoords.lng.toFixed(5)} (±${accuracyYds} yds)`
+        : 'Tap Refresh for location';
     }
 
-    function buildHoleControls_() {
-      const sel = document.getElementById('holeSelect');
-      const strip = document.getElementById('holeStrip');
-      sel.innerHTML = '';
-      strip.innerHTML = '';
+    window.addEventListener('message', e => {
+      const d = e && e.data;
+      if (!d || typeof d !== 'object') return;
+      if (d.course) document.getElementById('gpsCourseTitle').textContent = `${d.course} · GPS`;
+      if (Number.isInteger(d.hole)) currentHole = d.hole;
+      document.body.classList.toggle('history-mode', Boolean(d.historyMode));
+      render();
+    });
 
+    (function init() {
+      const sel = document.getElementById('gpsHoleSelect');
       for (let h = 1; h <= 18; h++) {
         const opt = document.createElement('option');
         opt.value = String(h);
         opt.textContent = `Hole ${h}`;
         sel.appendChild(opt);
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'hole-chip';
-        btn.dataset.hole = String(h);
-        btn.textContent = String(h);
-        btn.onclick = () => setHole(h);
-        strip.appendChild(btn);
       }
-    }
-
-    function setHole(h) {
-      const num = Number(h);
-      if (!Number.isInteger(num) || num < 1 || num > 18) return;
-      currentHole = num;
-      render();
-    }
-
-    function haversineYards_(a, b) {
-      if (!a || !b || typeof a.lat !== 'number' || typeof b.lat !== 'number') return null;
-      const R = 6371000;
-      const toRad = d => (d * Math.PI) / 180;
-      const dLat = toRad(b.lat - a.lat);
-      const dLng = toRad(b.lng - a.lng);
-      const s =
-        Math.sin(dLat / 2) ** 2 +
-        Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
-      return Math.round(2 * R * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s)) * M_TO_YDS);
-    }
-
-    function getHolePins_() {
-      pinsStore[currentCourse] = pinsStore[currentCourse] || {};
-      pinsStore[currentCourse][currentHole] = pinsStore[currentCourse][currentHole] || { hazards: [] };
-      return pinsStore[currentCourse][currentHole];
-    }
-
-    function savePin(slot) {
-      if (!lastCoords) {
-        showToast('Acquire a GPS fix first');
-        return;
-      }
-      const holePins = getHolePins_();
-      holePins[slot] = { lat: lastCoords.lat, lng: lastCoords.lng };
-      savePinsStore_();
-
-      if (window.google && google.script && google.script.run) {
-        try {
-          google.script.run.saveGpsPin(currentCourse, currentHole, slot, holePins[slot]);
-        } catch (_) {}
-      }
-      showToast(`Saved ${slot.toUpperCase()} pin for Hole ${currentHole}`);
-      render();
-    }
-
-    function exportPins() {
-      const payload = JSON.stringify(pinsStore[currentCourse] || {}, null, 2);
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(payload).then(
-          () => showToast('Course GPS JSON copied'),
-          () => showToast('Unable to copy JSON')
-        );
-      } else {
-        showToast('Clipboard unavailable');
-      }
-    }
-
-    function applyPosition_(pos) {
-      lastCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-      accuracyM = Math.round(pos.coords.accuracy || 0);
-      render();
-    }
-
-    function refreshFix() {
-      const statusEl = document.getElementById('fixStatus');
-      if (!navigator.geolocation) {
-        statusEl.textContent = 'Geolocation unsupported';
-        return;
-      }
-      statusEl.textContent = 'Acquiring GPS fix…';
-      navigator.geolocation.getCurrentPosition(
-        applyPosition_,
-        err => {
-          statusEl.textContent = 'GPS: ' + (err && err.message ? err.message : 'denied');
-        },
-        { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
-      );
-      if (watchId === null) {
-        watchId = navigator.geolocation.watchPosition(
-          applyPosition_,
-          () => {},
-          { enableHighAccuracy: true, maximumAge: 5000 }
-        );
-      }
-    }
-
-    function fmtCoord_(pt) {
-      if (!pt) return 'Not pinned';
-      return `${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}`;
-    }
-
-    function render() {
-      document.getElementById('courseTitle').textContent = `${currentCourse} · GPS`;
-      document.getElementById('holeSelect').value = String(currentHole);
-
-      document.querySelectorAll('.hole-chip').forEach(btn => {
-        btn.classList.toggle('active', Number(btn.dataset.hole) === currentHole);
-      });
-
-      const meta = holeMeta[currentHole] || {};
-      const par = meta.par ?? '—';
-      const hcp = meta.handicap ?? '—';
-      document.getElementById('holeMetaPill').textContent = `Hole ${currentHole} · Par ${par} · HCP ${hcp}`;
-
-      const holePins = getHolePins_();
-      const frontY = haversineYards_(lastCoords, holePins.front);
-      const centerY = haversineYards_(lastCoords, holePins.center);
-      const backY = haversineYards_(lastCoords, holePins.back);
-
-      document.getElementById('frontYds').textContent = frontY ?? '—';
-      document.getElementById('centerYds').textContent = centerY ?? '—';
-      document.getElementById('backYds').textContent = backY ?? '—';
-
-      const statusEl = document.getElementById('fixStatus');
-      statusEl.textContent = lastCoords
-        ? `Fix ±${Math.round(accuracyM * M_TO_YDS)} yds`
-        : 'Tap Update Fix for live yardages';
-
-      const rows = [
-        ['Front Green', frontY, holePins.front],
-        ['Center Green', centerY, holePins.center],
-        ['Back Green', backY, holePins.back],
-        ...(holePins.hazards || []).map(hz => [hz.name || 'Hazard', haversineYards_(lastCoords, hz), hz])
-      ];
-
-      document.getElementById('targetsBody').innerHTML = rows
-        .map(([label, yds, pt]) =>
-          `<tr>
-            <td class="sc-label-cell">${label}</td>
-            <td class="sc-num-cell">${yds ?? '—'}</td>
-            <td class="sc-acc-cell">${fmtCoord_(pt)}</td>
-          </tr>`
-        )
-        .join('');
-    }
-
-    // Sync with parent Index.html or URL params
-    window.addEventListener('message', event => {
-      const data = event && event.data;
-      if (!data || typeof data !== 'object') return;
-      if (typeof data.course === 'string' && data.course) currentCourse = data.course;
-      if (Number.isInteger(data.hole) && data.hole >= 1 && data.hole <= 18) currentHole = data.hole;
-      if (data.holes && typeof data.holes === 'object') holeMeta = data.holes;
-      if (typeof data.historyMode === 'boolean') setHistoryMode(data.historyMode);
-      render();
-    });
-
-    (function init() {
       const params = new URLSearchParams(location.search);
-      if (params.get('course')) currentCourse = params.get('course');
+      if (params.get('course')) document.getElementById('gpsCourseTitle').textContent = `${params.get('course')} · GPS`;
       if (params.get('hole')) currentHole = Number(params.get('hole')) || 1;
-      setHistoryMode(params.get('mode') === 'history');
-      buildHoleControls_();
+      document.body.classList.toggle('history-mode', params.get('mode') === 'history');
       render();
       refreshFix();
     })();
