@@ -154,10 +154,12 @@
       display: block;
       z-index: 2;
       pointer-events: auto;
+      background: #0f1612; /* Hides the mismatched map when Map is Off */
     }
 
     body.map-mode canvas#radar {
       pointer-events: none;
+      background: transparent; /* Shows the map when Map is On */
     }
 
     /* Fixed center-screen aiming crosshair */
@@ -431,7 +433,7 @@
     <header class="hero-card">
       <div class="hero-title-group">
         <span class="hero-title">Roal Golf GPS</span>
-        <span class="hero-label">v. 1.1</span>
+        <span class="hero-label">v. 1.2</span>
       </div>
       <div id="status" class="status">Waiting for GPS...</div>
     </header>
