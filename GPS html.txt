@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Golf GPS Radar</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg: #0f1412;
+      --panel: #18201d;
+      --accent: #8b1e24;
+      --text: #f3f5f4;
+      --muted: #9aa8a2;
+      --pin: #f5b700;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      background: var(--accent);
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      z-index: 500;
+    }
+
+    .status {
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0.92;
+    }
+
+    .canvas-wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    #map {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background: var(--bg);
+    }
+
+    canvas#radar {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 2;
+      pointer-events: auto;
+    }
+
+    body.map-mode canvas#radar {
+      pointer-events: none;
+    }
+
+    .readout {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 20, 18, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 600;
+    }
+
+    .controls {
+      background: var(--panel);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 10px 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 500;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      flex: 1;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #232d29;
+      color: var(--text);
+      padding: 10px 8px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.active {
+      background: var(--accent);
+      border-color: #c2333b;
+    }
+
+    button.secondary {
+      background: #1b2420;
+      color: var(--muted);
+    }
+
+    .metrics {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 0 2px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>50-YD RADAR</div>
+    <div id="status" class="status">Waiting for GPS...</div>
+  </header>
+
+  <div class="canvas-wrap">
+    <div id="map"></div>
+    <canvas id="radar"></canvas>
+    <div id="readout" class="readout">Tap to measure</div>
+  </div>
+
+  <div class="controls">
+    <div class="row">
+      <button class="zoom-btn" data-max="150">150 yd</button>
+      <button class="zoom-btn active" data-max="250">250 yd</button>
+      <button class="zoom-btn" data-max="350">350 yd</button>
+      <button id="viewModeBtn">Map: Off</button>
+    </div>
+    <div class="row">
+      <button id="toggleGpsBtn">Pause GPS</button>
+      <button id="followBtn" class="active">Lock GPS</button>
+      <button id="markStartBtn" class="secondary">Mark Ball</button>
+      <button id="clearPinBtn" class="secondary">Clear Pin</button>
+      <button id="wakeBtn" class="secondary">Wake: Off</button>
+    </div>
+    <div class="metrics">
+      <span id="accText">Accuracy: --</span>
+      <span id="shotText">Shot Dist: --</span>
+    </div>
+  </div>
+
+  <script>
+    const M_TO_YD = 1.0936133;
+    const YD_TO_M = 0.9144;
+
+    const canvas = document.getElementById("radar");
+    const ctx = canvas.getContext("2d");
+    const statusEl = document.getElementById("status");
+    const readoutEl = document.getElementById("readout");
+    const accTextEl = document.getElementById("accText");
+    const shotTextEl = document.getElementById("shotText");
+    const toggleGpsBtn = document.getElementById("toggleGpsBtn");
+    const followBtn = document.getElementById("followBtn");
+    const viewModeBtn = document.getElementById("viewModeBtn");
+    const wakeBtn = document.getElementById("wakeBtn");
+
+    let maxYards = 250;
+    let mapEnabled = false;
+    let followGps = true;
+    let watchId = null;
+    let gpsPaused = false;
+    let currentPos = null; // { lat, lon, accMeters }
+    let startPos = null;   // Marked ball location
+    let pinLatLng = null;  // Map-mode pin { lat, lng }
+    let pinOffsetYards = null; // Radar-mode pin { dx, dy }
+    let wakeLock = null;
+
+    // Leaflet setup (hidden until Map mode is toggled on)
+    const map = L.map("map", { zoomControl: false, attributionControl: false }).setView([0, 0], 17);
+    const satelliteLayer = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      { maxZoom: 19 }
+    ).addTo(map);
+
+    const ringGroup = L.layerGroup().addTo(map);
+    const overlayGroup = L.layerGroup().addTo(map);
+
+    function haversineYards(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * M_TO_YD;
+    }
+
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (mapEnabled) map.invalidateSize();
+      drawRadar();
+    }
+
+    function syncMapOverlays() {
+      if (!mapEnabled || !currentPos) {
+        ringGroup.clearLayers();
+        overlayGroup.clearLayers();
+        return;
+      }
+
+      if (followGps) {
+        map.setView([currentPos.lat, currentPos.lon], map.getZoom() || 17, { animate: false });
+      }
+
+      ringGroup.clearLayers();
+      for (let yd = 50; yd <= maxYards; yd += 50) {
+        L.circle([currentPos.lat, currentPos.lon], {
+          radius: yd * YD_TO_M,
+          color: yd % 100 === 0 ? "rgba(255,255,255,0.65)" : "rgba(255,255,255,0.35)",
+          weight: yd % 100 === 0 ? 2 : 1,
+          fill: false,
+          interactive: false
+        }).addTo(ringGroup);
+      }
+
+      overlayGroup.clearLayers();
+
+      if (currentPos.accMeters != null) {
+        L.circle([currentPos.lat, currentPos.lon], {
+          radius: currentPos.accMeters,
+          color: "rgba(56,189,248,0.75)",
+          fillColor: "rgba(56,189,248,0.18)",
+          fillOpacity: 0.25,
+          weight: 1,
+          interactive: false
+        }).addTo(overlayGroup);
+      }
+
+      // Player dot
+      L.circleMarker([currentPos.lat, currentPos.lon], {
+        radius: 7,
+        color: "#8b1e24",
+        weight: 2.5,
+        fillColor: "#ffffff",
+        fillOpacity: 1,
+        interactive: false
+      }).addTo(overlayGroup);
+
+      // Marked ball
+      if (startPos) {
+        L.circleMarker([startPos.lat, startPos.lon], {
+          radius: 5,
+          color: "#0f1412",
+          weight: 1.5,
+          fillColor: "#38bdf8",
+          fillOpacity: 1,
+          interactive: false
+        }).addTo(overlayGroup);
+      }
+
+      // Tap pin & line
+      if (pinLatLng) {
+        L.polyline([[currentPos.lat, currentPos.lon], [pinLatLng.lat, pinLatLng.lng]], {
+          color: "#f5b700",
+          weight: 2,
+          dashArray: "5,5",
+          interactive: false
+        }).addTo(overlayGroup);
+
+        L.circleMarker([pinLatLng.lat, pinLatLng.lng], {
+          radius: 6,
+          color: "#0f1412",
+          weight: 1.5,
+          fillColor: "#f5b700",
+          fillOpacity: 1,
+          interactive: false
+        }).addTo(overlayGroup);
+      }
+    }
+
+    function drawRadar() {
+      const w = canvas.getBoundingClientRect().width;
+      const h = canvas.getBoundingClientRect().height;
+      ctx.clearRect(0, 0, w, h);
+      if (mapEnabled) return;
+
+      const cx = w / 2;
+      const cy = h / 2;
+      const usableRadius = Math.min(w, h) * 0.44;
+      const pxPerYard = usableRadius / maxYards;
+
+      // Crosshairs
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - usableRadius);
+      ctx.lineTo(cx, cy + usableRadius);
+      ctx.moveTo(cx - usableRadius, cy);
+      ctx.lineTo(cx + usableRadius, cy);
+      ctx.stroke();
+
+      // 50-yard concentric rings
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.font = "600 12px -apple-system, BlinkMacSystemFont, sans-serif";
+
+      for (let yd = 50; yd <= maxYards; yd += 50) {
+        const r = yd * pxPerYard;
+        ctx.strokeStyle = yd % 100 === 0 ? "rgba(255,255,255,0.34)" : "rgba(255,255,255,0.18)";
+        ctx.lineWidth = yd % 100 === 0 ? 1.5 : 1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(255,255,255,0.75)";
+        ctx.fillText(`${yd} yd`, cx, cy - r - 4);
+      }
+
+      // Accuracy halo
+      if (currentPos && currentPos.accMeters != null) {
+        const accYards = currentPos.accMeters * M_TO_YD;
+        const accR = Math.min(accYards * pxPerYard, usableRadius);
+        ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, accR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Tap pin
+      if (pinOffsetYards) {
+        const px = cx + pinOffsetYards.dx * pxPerYard;
+        const py = cy + pinOffsetYards.dy * pxPerYard;
+
+        ctx.strokeStyle = "rgba(245, 183, 0, 0.75)";
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#f5b700";
+        ctx.beginPath();
+        ctx.arc(px, py, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Center player dot
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#8b1e24";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
+    function updateReadouts() {
+      if (currentPos) {
+        const accYd = Math.round(currentPos.accMeters * M_TO_YD);
+        accTextEl.textContent = `Accuracy: ±${accYd} yd`;
+      } else {
+        accTextEl.textContent = "Accuracy: --";
+      }
+
+      if (currentPos && startPos) {
+        const dist = haversineYards(startPos.lat, startPos.lon, currentPos.lat, currentPos.lon);
+        shotTextEl.textContent = `Shot Dist: ${Math.round(dist)} yd`;
+      } else {
+        shotTextEl.textContent = "Shot Dist: --";
+      }
+
+      if (mapEnabled && currentPos && pinLatLng) {
+        const yd = haversineYards(currentPos.lat, currentPos.lon, pinLatLng.lat, pinLatLng.lng);
+        readoutEl.textContent = `${Math.round(yd)} yd from you`;
+      }
+    }
+
+    function startGps() {
+      if (!navigator.geolocation) {
+        statusEl.textContent = "GPS not supported";
+        return;
+      }
+      if (watchId !== null) return;
+      statusEl.textContent = "Locking GPS...";
+      watchId = navigator.geolocation.watchPosition(
+        pos => {
+          currentPos = {
+            lat: pos.coords.latitude,
+            lon: pos.coords.longitude,
+            accMeters: pos.coords.accuracy
+          };
+          statusEl.textContent = "GPS Live";
+          updateReadouts();
+          syncMapOverlays();
+          drawRadar();
+        },
+        err => {
+          statusEl.textContent = err.message || "GPS error";
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+      );
+    }
+
+    function stopGps() {
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+      statusEl.textContent = "Paused";
+    }
+
+    // Radar-mode tap to measure
+    canvas.addEventListener("pointerdown", e => {
+      if (mapEnabled) return;
+      const rect = canvas.getBoundingClientRect();
+      const cx = rect.width / 2;
+      const cy = rect.height / 2;
+      const usableRadius = Math.min(rect.width, rect.height) * 0.44;
+      const pxPerYard = usableRadius / maxYards;
+
+      const dx = (e.clientX - rect.left - cx) / pxPerYard;
+      const dy = (e.clientY - rect.top - cy) / pxPerYard;
+      pinOffsetYards = { dx, dy };
+      readoutEl.textContent = `${Math.round(Math.hypot(dx, dy))} yd from you`;
+      drawRadar();
+    });
+
+    // Map-mode click to measure
+    map.on("click", e => {
+      if (!mapEnabled) return;
+      pinLatLng = e.latlng;
+      if (currentPos) {
+        const yd = haversineYards(currentPos.lat, currentPos.lon, pinLatLng.lat, pinLatLng.lng);
+        readoutEl.textContent = `${Math.round(yd)} yd from you`;
+      } else {
+        readoutEl.textContent = "Pin placed (no GPS yet)";
+      }
+      syncMapOverlays();
+    });
+
+    // Zoom toggle
+    document.querySelectorAll(".zoom-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".zoom-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        maxYards = Number(btn.dataset.max);
+        syncMapOverlays();
+        drawRadar();
+      });
+    });
+
+    // Radar / Map toggle
+    viewModeBtn.addEventListener("click", () => {
+      mapEnabled = !mapEnabled;
+      document.body.classList.toggle("map-mode", mapEnabled);
+      viewModeBtn.textContent = mapEnabled ? "Map: On" : "Map: Off";
+      viewModeBtn.classList.toggle("active", mapEnabled);
+      resizeCanvas();
+      syncMapOverlays();
+      updateReadouts();
+    });
+
+    // Follow GPS toggle (lets you pan freely on satellite view)
+    followBtn.addEventListener("click", () => {
+      followGps = !followGps;
+      followBtn.classList.toggle("active", followGps);
+      if (followGps && currentPos && mapEnabled) {
+        map.setView([currentPos.lat, currentPos.lon], map.getZoom() || 17, { animate: true });
+      }
+    });
+
+    // Pause / Resume GPS
+    toggleGpsBtn.addEventListener("click", () => {
+      gpsPaused = !gpsPaused;
+      if (gpsPaused) {
+        stopGps();
+        toggleGpsBtn.textContent = "Resume GPS";
+        toggleGpsBtn.classList.add("active");
+      } else {
+        startGps();
+        toggleGpsBtn.textContent = "Pause GPS";
+        toggleGpsBtn.classList.remove("active");
+      }
+    });
+
+    // Mark ball
+    document.getElementById("markStartBtn").addEventListener("click", () => {
+      if (!currentPos) {
+        readoutEl.textContent = "Waiting for GPS lock...";
+        return;
+      }
+      startPos = { ...currentPos };
+      readoutEl.textContent = "Ball marked — walk to measure";
+      updateReadouts();
+      syncMapOverlays();
+    });
+
+    // Clear pin
+    document.getElementById("clearPinBtn").addEventListener("click", () => {
+      pinLatLng = null;
+      pinOffsetYards = null;
+      readoutEl.textContent = "Tap to measure";
+      syncMapOverlays();
+      drawRadar();
+    });
+
+    // Wake Lock toggle
+    wakeBtn.addEventListener("click", async () => {
+      if (!("wakeLock" in navigator)) {
+        readoutEl.textContent = "Wake Lock not supported";
+        return;
+      }
+      try {
+        if (!wakeLock) {
+          wakeLock = await navigator.wakeLock.request("screen");
+          wakeBtn.textContent = "Wake: On";
+          wakeBtn.classList.add("active");
+          wakeLock.addEventListener("release", () => {
+            wakeLock = null;
+            wakeBtn.textContent = "Wake: Off";
+            wakeBtn.classList.remove("active");
+          });
+        } else {
+          await wakeLock.release();
+          wakeLock = null;
+        }
+      } catch (e) {
+        readoutEl.textContent = "Wake Lock blocked";
+      }
+    });
+
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+    startGps();
+  </script>
+</body>
+</html>
