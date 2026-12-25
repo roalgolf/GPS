@@ -12,7 +12,7 @@
     :root {
       --bg: #0f1412;
       --panel: #18201d;
-      --accent: #8b1e24;
+      --accent: #b00000;
       --text: #f3f5f4;
       --muted: #9aa8a2;
       --pin: #ffffff;
@@ -520,7 +520,7 @@
 
         L.circleMarker([currentPos.lat, currentPos.lon], {
           radius: 7,
-          color: "#8b1e24",
+          color: "#b00000",
           weight: 2.5,
           fillColor: "#ffffff",
           fillOpacity: 1,
@@ -556,7 +556,7 @@
 
         const marker = L.circleMarker([pin.lat, pin.lon], {
           radius: isSelected ? 9 : 7,
-          color: isSelected ? "#8b1e24" : "#0f1412",
+          color: isSelected ? "#b00000" : "#0f1412",
           weight: isSelected ? 2.5 : 1.5,
           fillColor: "#ffffff",
           fillOpacity: 1,
@@ -664,7 +664,7 @@
           ctx.beginPath();
           ctx.arc(pinX, pinY, isSelected ? 8 : 6, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = isSelected ? "#8b1e24" : "#0f1412";
+          ctx.strokeStyle = isSelected ? "#b00000" : "#0f1412";
           ctx.lineWidth = isSelected ? 2.5 : 1.5;
           ctx.stroke();
 
@@ -684,7 +684,7 @@
       ctx.beginPath();
       ctx.arc(pxCenter, pyCenter, 6.5, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "#8b1e24";
+      ctx.strokeStyle = "#b00000";
       ctx.lineWidth = 2.5;
       ctx.stroke();
     }
