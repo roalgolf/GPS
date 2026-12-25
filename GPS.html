@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Golf GPS Radar</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#8b1e24" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
@@ -13,7 +15,7 @@
       --accent: #8b1e24;
       --text: #f3f5f4;
       --muted: #9aa8a2;
-      --pin: #f5b700;
+      --pin: #ffffff;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -88,7 +90,7 @@
     #crosshair::after {
       content: "";
       position: absolute;
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.92);
       box-shadow: 0 0 2px rgba(0, 0, 0, 0.9);
     }
 
@@ -212,9 +214,9 @@
     }
 
     button.pin-btn {
-      background: #9a6b00;
+      background: #2b3531;
       border-color: var(--pin);
-      color: #fff;
+      color: #ffffff;
     }
 
     .metrics {
@@ -225,11 +227,27 @@
       padding: 0 2px;
     }
 
+    /* White map tooltips next to saved pins */
+    .leaflet-tooltip.pin-label {
+      background: rgba(15, 20, 18, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+
+    .leaflet-tooltip.pin-label::before {
+      display: none;
+    }
+
     /* Compact Leaflet popup styling */
     .leaflet-popup-content-wrapper {
       background: #18201d;
-      color: #f3f5f4;
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
       border-radius: 10px;
     }
 
@@ -335,10 +353,9 @@
     let dragState = null;
     let wakeLock = null;
 
-    // Persistent saved pins: [{ id, lat, lon, label }]
     let savedPins = loadPins();
     let selectedPinId = null;
-    let radarPinHitTargets = []; // [{ id, x, y }]
+    let radarPinHitTargets = [];
 
     const map = L.map("map", { zoomControl: false, attributionControl: false }).setView([0, 0], 17);
     L.tileLayer(
@@ -522,7 +539,6 @@
         }).addTo(overlayGroup);
       }
 
-      // Render persistent saved pins
       savedPins.forEach(pin => {
         const isSelected = pin.id === selectedPinId;
         const distLabel = currentPos
@@ -531,7 +547,7 @@
 
         if (currentPos && isSelected) {
           L.polyline([[currentPos.lat, currentPos.lon], [pin.lat, pin.lon]], {
-            color: "#f5b700",
+            color: "#ffffff",
             weight: 2,
             dashArray: "5,5",
             interactive: false
@@ -540,12 +556,20 @@
 
         const marker = L.circleMarker([pin.lat, pin.lon], {
           radius: isSelected ? 9 : 7,
-          color: isSelected ? "#ffffff" : "#0f1412",
+          color: isSelected ? "#8b1e24" : "#0f1412",
           weight: isSelected ? 2.5 : 1.5,
-          fillColor: "#f5b700",
+          fillColor: "#ffffff",
           fillOpacity: 1,
           interactive: true
         }).addTo(pinsGroup);
+
+        marker.bindTooltip(`${distLabel}`, {
+          permanent: true,
+          direction: "right",
+          offset: [8, 0],
+          className: "pin-label",
+          interactive: false
+        });
 
         marker.bindPopup(
           `<div class="popup-row">
@@ -617,7 +641,6 @@
         ctx.stroke();
       }
 
-      // Draw persistent saved pins relative to currentPos
       if (currentPos) {
         savedPins.forEach(pin => {
           const offset = latLonToOffsetYards(currentPos.lat, currentPos.lon, pin.lat, pin.lon);
@@ -627,7 +650,7 @@
           const yd = Math.round(haversineYards(currentPos.lat, currentPos.lon, pin.lat, pin.lon));
 
           if (isSelected) {
-            ctx.strokeStyle = "rgba(245, 183, 0, 0.85)";
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
             ctx.setLineDash([5, 5]);
             ctx.lineWidth = 1.5;
             ctx.beginPath();
@@ -637,23 +660,26 @@
             ctx.setLineDash([]);
           }
 
-          ctx.fillStyle = "#f5b700";
+          ctx.fillStyle = "#ffffff";
           ctx.beginPath();
           ctx.arc(pinX, pinY, isSelected ? 8 : 6, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = isSelected ? "#ffffff" : "#0f1412";
-          ctx.lineWidth = isSelected ? 2 : 1.5;
+          ctx.strokeStyle = isSelected ? "#8b1e24" : "#0f1412";
+          ctx.lineWidth = isSelected ? 2.5 : 1.5;
           ctx.stroke();
 
-          ctx.fillStyle = "#f5b700";
-          ctx.font = "600 11px -apple-system, BlinkMacSystemFont, sans-serif";
-          ctx.fillText(`${yd}y`, pinX, pinY - 10);
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "700 11px -apple-system, BlinkMacSystemFont, sans-serif";
+          ctx.fillText(`${yd} yd`, pinX + 10, pinY);
+          ctx.textAlign = "center";
+          ctx.textBaseline = "bottom";
 
           radarPinHitTargets.push({ id: pin.id, x: pinX, y: pinY });
         });
       }
 
-      // Player dot
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
       ctx.arc(pxCenter, pyCenter, 6.5, 0, Math.PI * 2);
@@ -740,7 +766,6 @@
       statusEl.textContent = "Paused";
     }
 
-    // Radar mode: tap a saved pin to select/delete it, or drag to aim crosshair
     canvas.addEventListener("pointerdown", e => {
       if (mapEnabled) return;
       const rect = canvas.getBoundingClientRect();
@@ -784,7 +809,6 @@
       if (mapEnabled && selectedPinId) clearPinSelection();
     });
 
-    // Drop persistent pin at center crosshair
     document.getElementById("dropPinBtn").addEventListener("click", () => {
       let coords = null;
       if (mapEnabled) {
