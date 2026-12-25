@@ -267,4 +267,822 @@
       color: var(--ink);
     }
 
-    /* Bottom Controls Panel
+    /* Bottom Controls Panel (matches d22 .menu-card / .topbar feel) */
+    .controls {
+      background: var(--alabaster);
+      border-radius: 16px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 500;
+      flex-shrink: 0;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, .3);
+    }
+
+    .row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .ctrl-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 44px;
+      padding: 8px 6px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      line-height: 1.15;
+      text-align: center;
+      background: var(--white);
+      color: var(--ink);
+      border: 1.5px solid var(--lt-slate);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, .06);
+    }
+
+    .ctrl-btn.primary {
+      background: var(--red);
+      color: var(--white);
+      border-color: var(--darkred);
+      box-shadow: 2px 2px 4px rgba(0, 0, 0, .28);
+    }
+
+    .ctrl-btn.active {
+      background: var(--red);
+      color: var(--white);
+      border-color: var(--darkred);
+    }
+
+    .ctrl-btn.slate {
+      background: var(--dk-slate);
+      color: var(--white);
+      border-color: var(--dk-slate);
+    }
+
+    .ctrl-btn.slate.active {
+      background: var(--red);
+      border-color: var(--darkred);
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding-top: 2px;
+    }
+
+    .metric-pill {
+      background: var(--white);
+      border: 1px solid #d9dfdb;
+      border-radius: 10px;
+      padding: 5px 6px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--dk-slate);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .metric-pill strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--ink);
+      margin-top: 1px;
+    }
+
+    /* Map tooltips next to saved pins */
+    .leaflet-tooltip.pin-label {
+      background: var(--alabaster);
+      border: 1.5px solid var(--red);
+      color: var(--ink);
+      font-family: 'Nunito', sans-serif;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 6px;
+      border-radius: 6px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    .leaflet-tooltip.pin-label::before {
+      display: none;
+    }
+
+    /* Compact Leaflet popup styling */
+    .leaflet-popup-content-wrapper {
+      background: var(--alabaster);
+      color: var(--ink);
+      border: 1.5px solid var(--red);
+      border-radius: 12px;
+      font-family: 'Nunito', sans-serif;
+    }
+
+    .leaflet-popup-tip {
+      background: var(--alabaster);
+    }
+
+    .popup-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .popup-del {
+      background: var(--red);
+      color: var(--white);
+      border: 0;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    @media (max-width: 420px) {
+      body {
+        padding: 6px;
+      }
+      .app {
+        gap: 8px;
+      }
+      .hero-title {
+        font-size: 18px;
+      }
+      .ctrl-btn {
+        font-size: 11.5px;
+        min-height: 42px;
+        padding: 6px 4px;
+      }
+      .metric-pill {
+        font-size: 10px;
+      }
+      .metric-pill strong {
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="hero-card">
+      <div class="hero-title-group">
+        <span class="hero-label">Golf GPS</span>
+        <span class="hero-title">50-YD RADAR</span>
+      </div>
+      <div id="status" class="status">Waiting for GPS...</div>
+    </header>
+
+    <div class="canvas-wrap">
+      <div id="map"></div>
+      <canvas id="radar"></canvas>
+      <div id="crosshair" aria-hidden="true"><div class="crosshair-ring"></div></div>
+      <div id="readout" class="readout">Center crosshair to aim</div>
+
+      <div id="pinBar">
+        <span id="pinBarText">Pin selected</span>
+        <button id="deletePinBtn">Delete</button>
+        <button id="dismissPinBtn">Close</button>
+      </div>
+    </div>
+
+    <section class="controls" aria-label="GPS Controls">
+      <div class="row">
+        <button id="dropPinBtn" class="ctrl-btn primary">Drop Pin</button>
+        <button id="followBtn" class="ctrl-btn active">Lock GPS</button>
+        <button id="markStartBtn" class="ctrl-btn">Mark Ball</button>
+        <button id="clearPinBtn" class="ctrl-btn">Clear Aim</button>
+      </div>
+      <div class="row">
+        <button id="viewModeBtn" class="ctrl-btn slate">Map: Off</button>
+        <button id="toggleGpsBtn" class="ctrl-btn slate">Pause GPS</button>
+        <button id="wakeBtn" class="ctrl-btn slate">Wake: Off</button>
+      </div>
+      <div class="metrics">
+        <div class="metric-pill">Accuracy<strong id="accText">--</strong></div>
+        <div class="metric-pill">Shot Dist<strong id="shotText">--</strong></div>
+        <div class="metric-pill">Saved Pins<strong id="pinCountText">0</strong></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const M_TO_YD = 1.0936133;
+    const YD_TO_M = 0.9144;
+    const MAX_YARDS = 300;
+    const PINS_STORAGE_KEY = "golf_radar_pins_v1";
+
+    const RING_COLORS = {
+      50:  "#facc15",
+      100: "#ef4444",
+      150: "#ffffff",
+      200: "#3b82f6",
+      250: "#facc15",
+      300: "#ffffff"
+    };
+
+    const canvas = document.getElementById("radar");
+    const ctx = canvas.getContext("2d");
+    const statusEl = document.getElementById("status");
+    const readoutEl = document.getElementById("readout");
+    const accTextEl = document.getElementById("accText");
+    const shotTextEl = document.getElementById("shotText");
+    const pinCountTextEl = document.getElementById("pinCountText");
+    const pinBarEl = document.getElementById("pinBar");
+    const pinBarTextEl = document.getElementById("pinBarText");
+    const toggleGpsBtn = document.getElementById("toggleGpsBtn");
+    const followBtn = document.getElementById("followBtn");
+    const viewModeBtn = document.getElementById("viewModeBtn");
+    const wakeBtn = document.getElementById("wakeBtn");
+
+    let mapEnabled = false;
+    let followGps = true;
+    let watchId = null;
+    let gpsPaused = false;
+    let currentPos = null;
+    let bestAccuracyMeters = Infinity;
+    let startPos = null;
+    let radarAimYards = { dx: 0, dy: 0 };
+    let dragState = null;
+    let wakeLock = null;
+
+    let savedPins = loadPins();
+    let selectedPinId = null;
+    let radarPinHitTargets = [];
+
+    const map = L.map("map", { zoomControl: false, attributionControl: false }).setView([0, 0], 17);
+    L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      { maxZoom: 19 }
+    ).addTo(map);
+
+    const ringGroup = L.layerGroup().addTo(map);
+    const overlayGroup = L.layerGroup().addTo(map);
+    const pinsGroup = L.layerGroup().addTo(map);
+
+    function loadPins() {
+      try {
+        const raw = localStorage.getItem(PINS_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function savePins() {
+      try {
+        localStorage.setItem(PINS_STORAGE_KEY, JSON.stringify(savedPins));
+      } catch {}
+      pinCountTextEl.textContent = String(savedPins.length);
+    }
+
+    function getRingColor(yd) {
+      return RING_COLORS[yd] || "rgba(255,255,255,0.45)";
+    }
+
+    function haversineYards(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = d => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * M_TO_YD;
+    }
+
+    function offsetYardsToLatLon(lat, lon, dxYards, dyYards) {
+      const R = 6371000;
+      const northMeters = -dyYards * YD_TO_M;
+      const eastMeters = dxYards * YD_TO_M;
+      const dLat = (northMeters / R) * (180 / Math.PI);
+      const dLon = (eastMeters / (R * Math.cos((lat * Math.PI) / 180))) * (180 / Math.PI);
+      return { lat: lat + dLat, lon: lon + dLon };
+    }
+
+    function latLonToOffsetYards(fromLat, fromLon, toLat, toLon) {
+      const R = 6371000;
+      const dLat = ((toLat - fromLat) * Math.PI) / 180;
+      const dLon = ((toLon - fromLon) * Math.PI) / 180;
+      const northYards = (dLat * R) / YD_TO_M;
+      const eastYards = (dLon * R * Math.cos((fromLat * Math.PI) / 180)) / YD_TO_M;
+      return { dx: eastYards, dy: -northYards };
+    }
+
+    function selectPin(id) {
+      selectedPinId = id;
+      const pin = savedPins.find(p => p.id === id);
+      if (!pin) {
+        clearPinSelection();
+        return;
+      }
+      const distText = currentPos
+        ? `${Math.round(haversineYards(currentPos.lat, currentPos.lon, pin.lat, pin.lon))} yd`
+        : "Saved pin";
+      pinBarTextEl.textContent = `${pin.label}: ${distText}`;
+      pinBarEl.classList.add("show");
+      syncMapOverlays();
+      drawRadar();
+    }
+
+    function clearPinSelection() {
+      selectedPinId = null;
+      pinBarEl.classList.remove("show");
+      map.closePopup();
+      syncMapOverlays();
+      drawRadar();
+    }
+
+    function deletePin(id) {
+      savedPins = savedPins.filter(p => p.id !== id);
+      savePins();
+      if (selectedPinId === id) {
+        clearPinSelection();
+      } else {
+        map.closePopup();
+        syncMapOverlays();
+        drawRadar();
+      }
+      readoutEl.textContent = "Pin deleted";
+    }
+
+    window.__deleteGolfPin = deletePin;
+
+    function setFollowState(enabled) {
+      followGps = enabled;
+      followBtn.classList.toggle("active", followGps);
+      if (followGps && !mapEnabled) {
+        radarAimYards = { dx: 0, dy: 0 };
+        drawRadar();
+      }
+      if (followGps && currentPos && mapEnabled) {
+        map.setView([currentPos.lat, currentPos.lon], map.getZoom() || 17, { animate: true });
+      }
+    }
+
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (mapEnabled) map.invalidateSize();
+      drawRadar();
+    }
+
+    function syncMapOverlays() {
+      if (!mapEnabled) {
+        ringGroup.clearLayers();
+        overlayGroup.clearLayers();
+        pinsGroup.clearLayers();
+        return;
+      }
+
+      if (currentPos && followGps) {
+        map.setView([currentPos.lat, currentPos.lon], map.getZoom() || 17, { animate: false });
+      }
+
+      ringGroup.clearLayers();
+      overlayGroup.clearLayers();
+      pinsGroup.clearLayers();
+
+      if (currentPos) {
+        for (let yd = 50; yd <= MAX_YARDS; yd += 50) {
+          L.circle([currentPos.lat, currentPos.lon], {
+            radius: yd * YD_TO_M,
+            color: getRingColor(yd),
+            weight: yd % 100 === 0 ? 2.5 : 2,
+            opacity: 0.9,
+            fill: false,
+            interactive: false
+          }).addTo(ringGroup);
+        }
+
+        const accYards = currentPos.accMeters != null ? currentPos.accMeters * M_TO_YD : Infinity;
+        if (accYards <= 35) {
+          L.circle([currentPos.lat, currentPos.lon], {
+            radius: currentPos.accMeters,
+            color: "rgba(56,189,248,0.75)",
+            fillColor: "rgba(56,189,248,0.18)",
+            fillOpacity: 0.25,
+            weight: 1,
+            interactive: false
+          }).addTo(overlayGroup);
+        }
+
+        L.circleMarker([currentPos.lat, currentPos.lon], {
+          radius: 7,
+          color: "#d00000",
+          weight: 2.5,
+          fillColor: "#ffffff",
+          fillOpacity: 1,
+          interactive: false
+        }).addTo(overlayGroup);
+      }
+
+      if (startPos) {
+        L.circleMarker([startPos.lat, startPos.lon], {
+          radius: 5.5,
+          color: "#17221c",
+          weight: 1.5,
+          fillColor: "#38bdf8",
+          fillOpacity: 1,
+          interactive: false
+        }).addTo(overlayGroup);
+      }
+
+      savedPins.forEach(pin => {
+        const isSelected = pin.id === selectedPinId;
+        const distLabel = currentPos
+          ? `${Math.round(haversineYards(currentPos.lat, currentPos.lon, pin.lat, pin.lon))} yd`
+          : "Saved";
+
+        if (currentPos && isSelected) {
+          L.polyline([[currentPos.lat, currentPos.lon], [pin.lat, pin.lon]], {
+            color: "#ffffff",
+            weight: 2,
+            dashArray: "5,5",
+            interactive: false
+          }).addTo(overlayGroup);
+        }
+
+        const marker = L.circleMarker([pin.lat, pin.lon], {
+          radius: isSelected ? 9 : 7,
+          color: isSelected ? "#d00000" : "#17221c",
+          weight: isSelected ? 2.5 : 1.5,
+          fillColor: "#ffffff",
+          fillOpacity: 1,
+          interactive: true
+        }).addTo(pinsGroup);
+
+        marker.bindTooltip(`${distLabel}`, {
+          permanent: true,
+          direction: "right",
+          offset: [8, 0],
+          className: "pin-label",
+          interactive: false
+        });
+
+        marker.bindPopup(
+          `<div class="popup-row">
+            <span>${pin.label} (${distLabel})</span>
+            <button class="popup-del" onclick="window.__deleteGolfPin('${pin.id}')">Delete</button>
+          </div>`,
+          { closeButton: false, offset: [0, -6] }
+        );
+
+        marker.on("click", e => {
+          L.DomEvent.stopPropagation(e);
+          selectPin(pin.id);
+          marker.openPopup();
+        });
+      });
+    }
+
+    function drawRadar() {
+      const w = canvas.getBoundingClientRect().width;
+      const h = canvas.getBoundingClientRect().height;
+      ctx.clearRect(0, 0, w, h);
+      radarPinHitTargets = [];
+      if (mapEnabled) return;
+
+      const cx = w / 2;
+      const cy = h / 2;
+      const usableRadius = Math.min(w, h) * 0.44;
+      const pxPerYard = usableRadius / MAX_YARDS;
+
+      const pxCenter = cx - radarAimYards.dx * pxPerYard;
+      const pyCenter = cy - radarAimYards.dy * pxPerYard;
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pxCenter, pyCenter - usableRadius);
+      ctx.lineTo(pxCenter, pyCenter + usableRadius);
+      ctx.moveTo(pxCenter - usableRadius, pyCenter);
+      ctx.lineTo(pxCenter + usableRadius, pyCenter);
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.font = "800 12px Nunito, -apple-system, BlinkMacSystemFont, sans-serif";
+
+      for (let yd = 50; yd <= MAX_YARDS; yd += 50) {
+        const r = yd * pxPerYard;
+        const color = getRingColor(yd);
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = yd % 100 === 0 ? 2 : 1.5;
+        ctx.beginPath();
+        ctx.arc(pxCenter, pyCenter, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = color;
+        ctx.fillText(`${yd} yd`, pxCenter, pyCenter - r - 4);
+      }
+
+      const accYards = currentPos && currentPos.accMeters != null ? currentPos.accMeters * M_TO_YD : Infinity;
+      if (accYards <= 35) {
+        const accR = Math.min(accYards * pxPerYard, usableRadius);
+        ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(pxCenter, pyCenter, accR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      if (currentPos) {
+        savedPins.forEach(pin => {
+          const offset = latLonToOffsetYards(currentPos.lat, currentPos.lon, pin.lat, pin.lon);
+          const pinX = pxCenter + offset.dx * pxPerYard;
+          const pinY = pyCenter + offset.dy * pxPerYard;
+          const isSelected = pin.id === selectedPinId;
+          const yd = Math.round(haversineYards(currentPos.lat, currentPos.lon, pin.lat, pin.lon));
+
+          if (isSelected) {
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+            ctx.setLineDash([5, 5]);
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(pxCenter, pyCenter);
+            ctx.lineTo(pinX, pinY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(pinX, pinY, isSelected ? 8 : 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = isSelected ? "#d00000" : "#17221c";
+          ctx.lineWidth = isSelected ? 2.5 : 1.5;
+          ctx.stroke();
+
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "800 11px Nunito, -apple-system, BlinkMacSystemFont, sans-serif";
+          ctx.fillText(`${yd} yd`, pinX + 10, pinY);
+          ctx.textAlign = "center";
+          ctx.textBaseline = "bottom";
+
+          radarPinHitTargets.push({ id: pin.id, x: pinX, y: pinY });
+        });
+      }
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(pxCenter, pyCenter, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#d00000";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
+    function updateReadouts() {
+      if (currentPos) {
+        const accYd = Math.round(currentPos.accMeters * M_TO_YD);
+        accTextEl.textContent = `±${accYd} yd`;
+      } else {
+        accTextEl.textContent = "--";
+      }
+
+      if (currentPos && startPos) {
+        const dist = haversineYards(startPos.lat, startPos.lon, currentPos.lat, currentPos.lon);
+        shotTextEl.textContent = `${Math.round(dist)} yd`;
+      } else {
+        shotTextEl.textContent = "--";
+      }
+
+      pinCountTextEl.textContent = String(savedPins.length);
+
+      if (selectedPinId) {
+        const pin = savedPins.find(p => p.id === selectedPinId);
+        if (pin && currentPos) {
+          const yd = Math.round(haversineYards(currentPos.lat, currentPos.lon, pin.lat, pin.lon));
+          pinBarTextEl.textContent = `${pin.label}: ${yd} yd`;
+        }
+      }
+
+      if (mapEnabled) {
+        const center = map.getCenter();
+        if (currentPos) {
+          const aimYd = haversineYards(currentPos.lat, currentPos.lon, center.lat, center.lng);
+          readoutEl.textContent = `Aim: ${Math.round(aimYd)} yd`;
+        }
+      } else {
+        const aimYd = Math.hypot(radarAimYards.dx, radarAimYards.dy);
+        readoutEl.textContent = aimYd >= 1 ? `Aim: ${Math.round(aimYd)} yd` : "Center crosshair to aim";
+      }
+    }
+
+    function startGps() {
+      if (!navigator.geolocation) {
+        statusEl.textContent = "GPS not supported";
+        statusEl.classList.remove("locked");
+        return;
+      }
+      if (watchId !== null) return;
+      statusEl.textContent = "Locking GPS...";
+      statusEl.classList.remove("locked");
+      watchId = navigator.geolocation.watchPosition(
+        pos => {
+          const { latitude: lat, longitude: lon, accuracy: accMeters, timestamp } = pos.coords;
+          const accYd = Math.round(accMeters * M_TO_YD);
+
+          if (currentPos && accMeters > 35 && accMeters > bestAccuracyMeters * 1.5) {
+            statusEl.textContent = `Filtering (±${accYd} yd)`;
+            statusEl.classList.remove("locked");
+            return;
+          }
+
+          bestAccuracyMeters = Math.min(bestAccuracyMeters, accMeters);
+          currentPos = { lat, lon, accMeters, timestamp };
+          const locked = accMeters <= 15;
+          statusEl.textContent = locked ? "GPS Locked" : `Acquiring (±${accYd} yd)`;
+          statusEl.classList.toggle("locked", locked);
+
+          updateReadouts();
+          syncMapOverlays();
+          drawRadar();
+        },
+        err => {
+          statusEl.textContent = err.message || "GPS error";
+          statusEl.classList.remove("locked");
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }
+      );
+    }
+
+    function stopGps() {
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+      statusEl.textContent = "Paused";
+      statusEl.classList.remove("locked");
+    }
+
+    canvas.addEventListener("pointerdown", e => {
+      if (mapEnabled) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      const hit = radarPinHitTargets.find(t => Math.hypot(t.x - x, t.y - y) <= 18);
+      if (hit) {
+        selectPin(hit.id);
+        return;
+      }
+
+      dragState = { x: e.clientX, y: e.clientY };
+      setFollowState(false);
+    });
+
+    window.addEventListener("pointermove", e => {
+      if (!dragState || mapEnabled) return;
+      const rect = canvas.getBoundingClientRect();
+      const usableRadius = Math.min(rect.width, rect.height) * 0.44;
+      const pxPerYard = usableRadius / MAX_YARDS;
+
+      radarAimYards.dx -= (e.clientX - dragState.x) / pxPerYard;
+      radarAimYards.dy -= (e.clientY - dragState.y) / pxPerYard;
+      dragState = { x: e.clientX, y: e.clientY };
+      updateReadouts();
+      drawRadar();
+    });
+
+    window.addEventListener("pointerup", () => {
+      dragState = null;
+    });
+
+    map.on("dragstart", () => {
+      if (mapEnabled) setFollowState(false);
+    });
+    map.on("move", () => {
+      if (mapEnabled) updateReadouts();
+    });
+    map.on("click", () => {
+      if (mapEnabled && selectedPinId) clearPinSelection();
+    });
+
+    document.getElementById("dropPinBtn").addEventListener("click", () => {
+      let coords = null;
+      if (mapEnabled) {
+        const c = map.getCenter();
+        coords = { lat: c.lat, lon: c.lng };
+      } else {
+        if (!currentPos) {
+          readoutEl.textContent = "Waiting for GPS lock...";
+          return;
+        }
+        coords = offsetYardsToLatLon(currentPos.lat, currentPos.lon, radarAimYards.dx, radarAimYards.dy);
+      }
+
+      const newPin = {
+        id: "pin_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        lat: coords.lat,
+        lon: coords.lon,
+        label: `Pin ${savedPins.length + 1}`
+      };
+
+      savedPins.push(newPin);
+      savePins();
+      selectPin(newPin.id);
+
+      if (currentPos) {
+        const yd = Math.round(haversineYards(currentPos.lat, currentPos.lon, newPin.lat, newPin.lon));
+        readoutEl.textContent = `Saved ${newPin.label} (${yd} yd)`;
+      } else {
+        readoutEl.textContent = `Saved ${newPin.label}`;
+      }
+    });
+
+    document.getElementById("deletePinBtn").addEventListener("click", () => {
+      if (selectedPinId) deletePin(selectedPinId);
+    });
+
+    document.getElementById("dismissPinBtn").addEventListener("click", () => {
+      clearPinSelection();
+    });
+
+    viewModeBtn.addEventListener("click", () => {
+      mapEnabled = !mapEnabled;
+      document.body.classList.toggle("map-mode", mapEnabled);
+      viewModeBtn.textContent = mapEnabled ? "Map: On" : "Map: Off";
+      viewModeBtn.classList.toggle("active", mapEnabled);
+      resizeCanvas();
+      syncMapOverlays();
+      updateReadouts();
+    });
+
+    followBtn.addEventListener("click", () => setFollowState(!followGps));
+
+    toggleGpsBtn.addEventListener("click", () => {
+      gpsPaused = !gpsPaused;
+      if (gpsPaused) {
+        stopGps();
+        toggleGpsBtn.textContent = "Resume GPS";
+        toggleGpsBtn.classList.add("active");
+      } else {
+        startGps();
+        toggleGpsBtn.textContent = "Pause GPS";
+        toggleGpsBtn.classList.remove("active");
+      }
+    });
+
+    document.getElementById("markStartBtn").addEventListener("click", () => {
+      if (!currentPos) {
+        readoutEl.textContent = "Waiting for GPS lock...";
+        return;
+      }
+      startPos = { ...currentPos };
+      readoutEl.textContent = "Ball marked — walk to measure";
+      updateReadouts();
+      syncMapOverlays();
+    });
+
+    document.getElementById("clearPinBtn").addEventListener("click", () => {
+      radarAimYards = { dx: 0, dy: 0 };
+      clearPinSelection();
+      setFollowState(true);
+      readoutEl.textContent = "Center crosshair to aim";
+    });
+
+    wakeBtn.addEventListener("click", async () => {
+      if (!("wakeLock" in navigator)) {
+        readoutEl.textContent = "Wake Lock not supported";
+        return;
+      }
+      try {
+        if (!wakeLock) {
+          wakeLock = await navigator.wakeLock.request("screen");
+          wakeBtn.textContent = "Wake: On";
+          wakeBtn.classList.add("active");
+          wakeLock.addEventListener("release", () => {
+            wakeLock = null;
+            wakeBtn.textContent = "Wake: Off";
+            wakeBtn.classList.remove("active");
+          });
+        } else {
+          await wakeLock.release();
+          wakeLock = null;
+        }
+      } catch (e) {
+        readoutEl.textContent = "Wake Lock blocked";
+      }
+    });
+
+    savePins();
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+    startGps();
+  </script>
+</body>
+</html>
