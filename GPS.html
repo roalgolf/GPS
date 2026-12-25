@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Roal Golf GPS</title>
+  <title>Golf GPS Radar</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#d00000" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -127,29 +127,7 @@
       background: var(--pos);
       border-color: rgba(255, 255, 255, .9);
     }
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
 
-    .back-btn {
-      background: var(--alabaster);
-      color: var(--red);
-      border: 1.5px solid rgba(255, 255, 255, .9);
-      padding: 6px 11px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 900;
-      text-decoration: none;
-      white-space: nowrap;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, .2);
-      transition: transform .1s ease;
-    }
-
-    .back-btn:active {
-      transform: scale(.90);
-    }
     /* Radar / Map Stage Card */
     .canvas-wrap {
       flex: 1;
@@ -423,13 +401,6 @@
       font-weight: 800;
       cursor: pointer;
     }
-    document.getElementById("backToScorecardBtn").addEventListener("click", () => {
-      window.close();
-      // Fallback in case the browser blocks closing the tab
-      setTimeout(() => {
-        window.location.href = "YOUR_SCORECARD_URL_HERE";
-      }, 150);
-    });
 
     @media (max-width: 420px) {
       body {
@@ -460,12 +431,9 @@
     <header class="hero-card">
       <div class="hero-title-group">
         <span class="hero-label">Golf GPS</span>
-        <span class="hero-title">Roal Golf GPS v.1.1</span>
+        <span class="hero-title">50-YD RADAR</span>
       </div>
-      <div class="header-right">
-        <div id="status" class="status">Waiting for GPS...</div>
-        <button type="button" id="backToScorecardBtn" class="back-btn">‹ Card</button>
-      </div>
+      <div id="status" class="status">Waiting for GPS...</div>
     </header>
 
     <div class="canvas-wrap">
@@ -492,6 +460,7 @@
         <button id="viewModeBtn" class="ctrl-btn slate">Map: Off</button>
         <button id="toggleGpsBtn" class="ctrl-btn slate">Pause GPS</button>
         <button id="wakeBtn" class="ctrl-btn slate">Wake: Off</button>
+        <button type="button" id="backToScorecardBtn" class="ctrl-btn primary">Scorecard</button>
       </div>
       <div class="metrics">
         <div class="metric-pill">Accuracy<strong id="accText">--</strong></div>
@@ -1109,6 +1078,14 @@
       } catch (e) {
         readoutEl.textContent = "Wake Lock blocked";
       }
+    });
+
+    document.getElementById("backToScorecardBtn").addEventListener("click", () => {
+      window.close();
+      // Fallback in case the browser blocks closing the tab
+      setTimeout(() => {
+        window.location.href = "https://script.google.com/macros/s/AKfycbwt7iz1lKh90odBLBJp41qrg_nSQruHxBMbZxBVUOUx2kl_zfLMSk_smSnnp_W5nnIr/exec";
+      }, 150);
     });
 
     savePins();
