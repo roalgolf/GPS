@@ -198,18 +198,13 @@
 
   <div class="controls">
     <div class="row">
-      <button class="zoom-btn" data-max="150">150 yd</button>
-      <button class="zoom-btn active" data-max="250">250 yd</button>
-      <button class="zoom-btn" data-max="350">350 yd</button>
-      <button id="viewModeBtn">Map: Off</button>
-    </div>
-    <div class="row">
       <button id="dropPinBtn" class="pin-btn">Drop Pin</button>
       <button id="followBtn" class="active">Lock GPS</button>
       <button id="markStartBtn" class="secondary">Mark Ball</button>
       <button id="clearPinBtn" class="secondary">Clear Pin</button>
     </div>
     <div class="row">
+      <button id="viewModeBtn">Map: Off</button>
       <button id="toggleGpsBtn">Pause GPS</button>
       <button id="wakeBtn" class="secondary">Wake: Off</button>
     </div>
@@ -222,6 +217,7 @@
   <script>
     const M_TO_YD = 1.0936133;
     const YD_TO_M = 0.9144;
+    const MAX_YARDS = 300;
 
     const RING_COLORS = {
       50:  "#facc15",
@@ -243,7 +239,6 @@
     const viewModeBtn = document.getElementById("viewModeBtn");
     const wakeBtn = document.getElementById("wakeBtn");
 
-    let maxYards = 250;
     let mapEnabled = false;
     let followGps = true;
     let watchId = null;
@@ -253,7 +248,7 @@
     let startPos = null;
     let pinLatLng = null;
     let pinOffsetYards = null;
-    let radarAimYards = { dx: 0, dy: 0 }; // Offset of center crosshair from player in radar mode
+    let radarAimYards = { dx: 0, dy: 0 };
     let dragState = null;
     let wakeLock = null;
 
@@ -315,7 +310,7 @@
       }
 
       ringGroup.clearLayers();
-      for (let yd = 50; yd <= maxYards; yd += 50) {
+      for (let yd = 50; yd <= MAX_YARDS; yd += 50) {
         L.circle([currentPos.lat, currentPos.lon], {
           radius: yd * YD_TO_M,
           color: getRingColor(yd),
@@ -388,9 +383,8 @@
       const cx = w / 2;
       const cy = h / 2;
       const usableRadius = Math.min(w, h) * 0.44;
-      const pxPerYard = usableRadius / maxYards;
+      const pxPerYard = usableRadius / MAX_YARDS;
 
-      // Player position shifts opposite to radarAimYards so the crosshair stays centered
       const pxCenter = cx - radarAimYards.dx * pxPerYard;
       const pyCenter = cy - radarAimYards.dy * pxPerYard;
 
@@ -407,7 +401,7 @@
       ctx.textBaseline = "bottom";
       ctx.font = "600 12px -apple-system, BlinkMacSystemFont, sans-serif";
 
-      for (let yd = 50; yd <= maxYards; yd += 50) {
+      for (let yd = 50; yd <= MAX_YARDS; yd += 50) {
         const r = yd * pxPerYard;
         const color = getRingColor(yd);
 
@@ -528,7 +522,6 @@
       statusEl.textContent = "Paused";
     }
 
-    // Drag radar to aim center crosshair
     canvas.addEventListener("pointerdown", e => {
       if (mapEnabled) return;
       dragState = { x: e.clientX, y: e.clientY };
@@ -539,7 +532,7 @@
       if (!dragState || mapEnabled) return;
       const rect = canvas.getBoundingClientRect();
       const usableRadius = Math.min(rect.width, rect.height) * 0.44;
-      const pxPerYard = usableRadius / maxYards;
+      const pxPerYard = usableRadius / MAX_YARDS;
 
       radarAimYards.dx -= (e.clientX - dragState.x) / pxPerYard;
       radarAimYards.dy -= (e.clientY - dragState.y) / pxPerYard;
@@ -552,7 +545,6 @@
       dragState = null;
     });
 
-    // Unlock GPS auto-follow if the user drags the satellite map
     map.on("dragstart", () => {
       if (mapEnabled) setFollowState(false);
     });
@@ -560,7 +552,6 @@
       if (mapEnabled) updateReadouts();
     });
 
-    // Drop pin at the center crosshair
     document.getElementById("dropPinBtn").addEventListener("click", () => {
       if (mapEnabled) {
         const center = map.getCenter();
@@ -578,16 +569,6 @@
         readoutEl.textContent = `Pin: ${Math.round(yd)} yd`;
         drawRadar();
       }
-    });
-
-    document.querySelectorAll(".zoom-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".zoom-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        maxYards = Number(btn.dataset.max);
-        syncMapOverlays();
-        drawRadar();
-      });
     });
 
     viewModeBtn.addEventListener("click", () => {
