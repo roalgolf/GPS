@@ -444,7 +444,7 @@
     <header class="hero-card">
       <div class="hero-title-group">
         <span class="hero-title">Roal Golf GPS</span>
-        <span class="hero-label">v. 1.10</span>
+        <span class="hero-label">v. 1.1</span>
       </div>
       <div id="status" class="status">Waiting for GPS...</div>
     </header>
@@ -1273,18 +1273,12 @@
       }
     });
 
-    const BASE_SCORECARD_URL = "https://script.google.com/macros/s/AKfycbwt7iz1lKh90odBLBJp41qrg_nSQruHxBMbZxBVUOUx2kl_zfLMSk_smSnnp_W5nnIr/exec";
-
-document.getElementById("backToScorecardBtn").addEventListener("click", (e) => {
-  e.preventDefault();
-  const params = new URLSearchParams(window.location.search);
-  const returnView = params.get("returnView");
-  const returnHole = params.get("returnHole");
-  const dest = new URL(BASE_SCORECARD_URL);
-  if (returnView) dest.searchParams.set("view", returnView);
-  if (returnHole) dest.searchParams.set("hole", returnHole);
-  window.location.href = dest.toString();
-});
+    document.getElementById("backToScorecardBtn").addEventListener("click", () => {
+      window.close();
+      setTimeout(() => {
+        window.location.href = "https://script.google.com/macros/s/AKfycbwt7iz1lKh90odBLBJp41qrg_nSQruHxBMbZxBVUOUx2kl_zfLMSk_smSnnp_W5nnIr/exec";
+      }, 150);
+    });
 
     savePins();
     window.addEventListener("resize", resizeCanvas);
