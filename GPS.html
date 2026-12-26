@@ -444,7 +444,7 @@
     <header class="hero-card">
       <div class="hero-title-group">
         <span class="hero-title">Roal Golf GPS</span>
-        <span class="hero-label">v. 1.8</span>
+        <span class="hero-label">v. 1.9</span>
       </div>
       <div id="status" class="status">Waiting for GPS...</div>
     </header>
@@ -1275,15 +1275,10 @@
 
     const SCORECARD_URL = "https://script.google.com/macros/s/AKfycbwt7iz1lKh90odBLBJp41qrg_nSQruHxBMbZxBVUOUx2kl_zfLMSk_smSnnp_W5nnIr/exec";
 
-    document.getElementById("backToScorecardBtn").addEventListener("click", () => {
-      try {
-        if (window.top && window.top !== window) {
-          window.top.location.assign(SCORECARD_URL);
-          return;
-        }
-      } catch {}
-      window.location.assign(SCORECARD_URL);
-    });
+document.getElementById("backToScorecardBtn").addEventListener("click", (e) => {
+  e.preventDefault();
+  window.location.href = SCORECARD_URL;
+});
 
     savePins();
     window.addEventListener("resize", resizeCanvas);
