@@ -444,7 +444,7 @@
     <header class="hero-card">
       <div class="hero-title-group">
         <span class="hero-title">Roal Golf GPS</span>
-        <span class="hero-label">v. 1.1</span>
+        <span class="hero-label">v. 12.26.2026.3</span>
       </div>
       <div id="status" class="status">Waiting for GPS...</div>
     </header>
@@ -518,6 +518,7 @@
     let followGps = true;
     let compassEnabled = false;
     let compassHeadingDeg = 0;
+    let hasAbsoluteAndroid = false;
     let compassListenerAttached = false;
     let watchId = null;
     let gpsPaused = false;
@@ -586,6 +587,13 @@
 
     function shortestAngleDeltaDeg(fromDeg, toDeg) {
       return ((toDeg - fromDeg + 540) % 360) - 180;
+    }
+
+    function getScreenOrientationAngle() {
+      if (screen.orientation && typeof screen.orientation.angle === "number") {
+        return screen.orientation.angle;
+      }
+      return typeof window.orientation === "number" ? window.orientation : 0;
     }
 
     function rotateYards(dx, dy, deg) {
@@ -808,23 +816,41 @@
       }
     }
 
-    function handleDeviceOrientation(e) {
-      if (!compassEnabled) return;
-      let heading = null;
+    function extractCompassHeading(e, isAbsoluteStream) {
       if (typeof e.webkitCompassHeading === "number" && Number.isFinite(e.webkitCompassHeading)) {
-        heading = e.webkitCompassHeading;
-      } else if (typeof e.alpha === "number" && Number.isFinite(e.alpha)) {
-        const screenAngle = (screen.orientation && typeof screen.orientation.angle === "number")
-          ? screen.orientation.angle
-          : (typeof window.orientation === "number" ? window.orientation : 0);
-        heading = normalizeAngleDeg(360 - e.alpha - screenAngle);
+        return e.webkitCompassHeading >= 0 ? normalizeAngleDeg(e.webkitCompassHeading) : null;
       }
-      if (heading === null) return;
 
-      const delta = shortestAngleDeltaDeg(compassHeadingDeg, heading);
-      compassHeadingDeg = normalizeAngleDeg(compassHeadingDeg + delta * 0.25);
+      const isAbsolute = isAbsoluteStream || e.absolute === true;
+      if (!isAbsolute || typeof e.alpha !== "number" || !Number.isFinite(e.alpha)) {
+        return null;
+      }
+
+      const screenAngle = getScreenOrientationAngle();
+      return normalizeAngleDeg(360 - e.alpha + screenAngle);
+    }
+
+    function applyCompassHeading(rawHeading) {
+      if (!compassEnabled || rawHeading === null) return;
+
+      const delta = shortestAngleDeltaDeg(compassHeadingDeg, rawHeading);
+      if (Math.abs(delta) < 1.5) return;
+
+      compassHeadingDeg = normalizeAngleDeg(compassHeadingDeg + delta * 0.22);
       applyMapCompassTransform();
       if (!mapEnabled) drawRadar();
+    }
+
+    function handleDeviceOrientationAbsolute(e) {
+      if (!compassEnabled) return;
+      hasAbsoluteAndroid = true;
+      applyCompassHeading(extractCompassHeading(e, true));
+    }
+
+    function handleDeviceOrientation(e) {
+      if (!compassEnabled) return;
+      if (hasAbsoluteAndroid && e.absolute !== true) return;
+      applyCompassHeading(extractCompassHeading(e, false));
     }
 
     async function enableCompass() {
@@ -846,10 +872,11 @@
       }
 
       compassEnabled = true;
+      hasAbsoluteAndroid = false;
       compassBtn.textContent = "Compass: On";
       compassBtn.classList.add("active");
       if (!compassListenerAttached) {
-        window.addEventListener("deviceorientationabsolute", handleDeviceOrientation, true);
+        window.addEventListener("deviceorientationabsolute", handleDeviceOrientationAbsolute, true);
         window.addEventListener("deviceorientation", handleDeviceOrientation, true);
         compassListenerAttached = true;
       }
@@ -859,11 +886,12 @@
 
     function disableCompass() {
       compassEnabled = false;
+      hasAbsoluteAndroid = false;
       compassHeadingDeg = 0;
       compassBtn.textContent = "Compass: Off";
       compassBtn.classList.remove("active");
       if (compassListenerAttached) {
-        window.removeEventListener("deviceorientationabsolute", handleDeviceOrientation, true);
+        window.removeEventListener("deviceorientationabsolute", handleDeviceOrientationAbsolute, true);
         window.removeEventListener("deviceorientation", handleDeviceOrientation, true);
         compassListenerAttached = false;
       }
