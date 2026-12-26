@@ -1,5 +1,3 @@
-GPS html-v2.html
-100%
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -81,7 +79,7 @@ GPS html-v2.html
       gap: 10px;
     }
 
-    /* Top Header Card (matches d22 .hole-card) */
+    /* Top Header Card */
     header.hero-card {
       position: relative;
       background: var(--red);
@@ -117,7 +115,7 @@ GPS html-v2.html
       margin-top: 2px;
     }
 
-    /* Status Pill (matches d22 .timer-display) */
+    /* Status Pill */
     .status {
       color: var(--white);
       font-size: 12px;
@@ -154,12 +152,12 @@ GPS html-v2.html
       z-index: 0;
       background: var(--dk-green);
     }
-    
+
     body.map-mode #map {
       transform-origin: center center;
       transition: transform 0.12s linear;
     }
-    
+
     canvas#radar {
       position: relative;
       width: 100%;
@@ -167,12 +165,12 @@ GPS html-v2.html
       display: block;
       z-index: 2;
       pointer-events: auto;
-      background: #0f1612; /* Hides the mismatched map when Map is Off */
+      background: #0f1612;
     }
 
     body.map-mode canvas#radar {
       pointer-events: none;
-      background: transparent; /* Shows the map when Map is On */
+      background: transparent;
     }
 
     /* Fixed center-screen aiming crosshair */
@@ -282,7 +280,7 @@ GPS html-v2.html
       color: var(--ink);
     }
 
-    /* Bottom Controls Panel (matches d22 .menu-card / .topbar feel) */
+    /* Bottom Controls Panel */
     .controls {
       background: var(--alabaster);
       border-radius: 16px;
@@ -446,7 +444,7 @@ GPS html-v2.html
     <header class="hero-card">
       <div class="hero-title-group">
         <span class="hero-title">Roal Golf GPS</span>
-        <span class="hero-label">v. 1.6</span>
+        <span class="hero-label">v. 1.7</span>
       </div>
       <div id="status" class="status">Waiting for GPS...</div>
     </header>
@@ -529,6 +527,7 @@ GPS html-v2.html
     let radarAimYards = { dx: 0, dy: 0 };
     let dragState = null;
     let wakeLock = null;
+    let wakeLockWanted = false;
 
     let savedPins = loadPins();
     let selectedPinId = null;
@@ -543,6 +542,16 @@ GPS html-v2.html
     const ringGroup = L.layerGroup().addTo(map);
     const overlayGroup = L.layerGroup().addTo(map);
     const pinsGroup = L.layerGroup().addTo(map);
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, ch => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[ch]));
+    }
 
     function getRootFontPx(varName, fallback) {
       const raw = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
@@ -569,6 +578,24 @@ GPS html-v2.html
 
     function getRingColor(yd) {
       return RING_COLORS[yd] || "rgba(255,255,255,0.45)";
+    }
+
+    function normalizeAngleDeg(deg) {
+      return ((deg % 360) + 360) % 360;
+    }
+
+    function shortestAngleDeltaDeg(fromDeg, toDeg) {
+      return ((toDeg - fromDeg + 540) % 360) - 180;
+    }
+
+    function rotateYards(dx, dy, deg) {
+      const rad = (deg * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      return {
+        dx: dx * cos - dy * sin,
+        dy: dx * sin + dy * cos
+      };
     }
 
     function haversineYards(lat1, lon1, lat2, lon2) {
@@ -644,6 +671,7 @@ GPS html-v2.html
       followBtn.classList.toggle("active", followGps);
       if (followGps && !mapEnabled) {
         radarAimYards = { dx: 0, dy: 0 };
+        updateReadouts();
         drawRadar();
       }
       if (followGps && currentPos && mapEnabled) {
@@ -756,8 +784,8 @@ GPS html-v2.html
 
         marker.bindPopup(
           `<div class="popup-row">
-            <span>${pin.label} (${distLabel})</span>
-            <button class="popup-del" onclick="window.__deleteGolfPin('${pin.id}')">Delete</button>
+            <span>${escapeHtml(pin.label)} (${escapeHtml(distLabel)})</span>
+            <button class="popup-del" onclick="window.__deleteGolfPin('${escapeHtml(pin.id)}')">Delete</button>
           </div>`,
           { closeButton: false, offset: [0, -6] }
         );
@@ -770,12 +798,14 @@ GPS html-v2.html
       });
     }
 
-    function normalizeAngleDeg(deg) {
-      return ((deg % 360) + 360) % 360;
-    }
-
-    function shortestAngleDeltaDeg(fromDeg, toDeg) {
-      return ((toDeg - fromDeg + 540) % 360) - 180;
+    function applyMapCompassTransform() {
+      const mapEl = document.getElementById("map");
+      if (!mapEl) return;
+      if (mapEnabled && compassEnabled) {
+        mapEl.style.transform = `scale(1.45) rotate(${-compassHeadingDeg}deg)`;
+      } else {
+        mapEl.style.transform = "";
+      }
     }
 
     function handleDeviceOrientation(e) {
@@ -793,6 +823,7 @@ GPS html-v2.html
 
       const delta = shortestAngleDeltaDeg(compassHeadingDeg, heading);
       compassHeadingDeg = normalizeAngleDeg(compassHeadingDeg + delta * 0.25);
+      applyMapCompassTransform();
       if (!mapEnabled) drawRadar();
     }
 
@@ -822,19 +853,10 @@ GPS html-v2.html
         window.addEventListener("deviceorientation", handleDeviceOrientation, true);
         compassListenerAttached = true;
       }
+      applyMapCompassTransform();
       drawRadar();
     }
 
-    function applyMapCompassTransform() {
-      const mapEl = document.getElementById("map");
-      if (!mapEl) return;
-      if (mapEnabled && compassEnabled) {
-        mapEl.style.transform = `scale(1.45) rotate(${-compassHeadingDeg}deg)`;
-      } else {
-        mapEl.style.transform = "";
-      }
-    }
-    
     function disableCompass() {
       compassEnabled = false;
       compassHeadingDeg = 0;
@@ -845,6 +867,7 @@ GPS html-v2.html
         window.removeEventListener("deviceorientation", handleDeviceOrientation, true);
         compassListenerAttached = false;
       }
+      applyMapCompassTransform();
       drawRadar();
     }
 
@@ -956,7 +979,6 @@ GPS html-v2.html
           ctx.fillText(`${yd} yd`, 0, 0);
           ctx.restore();
 
-          // Convert rotated pin center to screen coordinates for accurate tap hit-testing
           let hitX = pinX;
           let hitY = pinY;
           if (compassEnabled) {
@@ -1056,78 +1078,7 @@ GPS html-v2.html
         { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }
       );
     }
-    function applyMapCompassTransform() {
-      const mapEl = document.getElementById("map");
-      if (!mapEl) return;
-      if (mapEnabled && compassEnabled) {
-        mapEl.style.transform = `scale(1.45) rotate(${-compassHeadingDeg}deg)`;
-      } else {
-        mapEl.style.transform = "";
-      }
-    }
 
-    function handleDeviceOrientation(e) {
-      if (!compassEnabled) return;
-      let heading = null;
-      if (typeof e.webkitCompassHeading === "number" && Number.isFinite(e.webkitCompassHeading)) {
-        heading = e.webkitCompassHeading;
-      } else if (typeof e.alpha === "number" && Number.isFinite(e.alpha)) {
-        const screenAngle = (screen.orientation && typeof screen.orientation.angle === "number")
-          ? screen.orientation.angle
-          : (typeof window.orientation === "number" ? window.orientation : 0);
-        heading = normalizeAngleDeg(360 - e.alpha - screenAngle);
-      }
-      if (heading === null) return;
-
-      const delta = shortestAngleDeltaDeg(compassHeadingDeg, heading);
-      compassHeadingDeg = normalizeAngleDeg(compassHeadingDeg + delta * 0.25);
-      applyMapCompassTransform();
-      if (!mapEnabled) drawRadar();
-    }
-
-    async function enableCompass() {
-      if (typeof DeviceOrientationEvent === "undefined") {
-        readoutEl.textContent = "Compass not supported";
-        return;
-      }
-      try {
-        if (typeof DeviceOrientationEvent.requestPermission === "function") {
-          const state = await DeviceOrientationEvent.requestPermission();
-          if (state !== "granted") {
-            readoutEl.textContent = "Compass permission denied";
-            return;
-          }
-        }
-      } catch {
-        readoutEl.textContent = "Compass blocked";
-        return;
-      }
-
-      compassEnabled = true;
-      compassBtn.textContent = "Compass: On";
-      compassBtn.classList.add("active");
-      if (!compassListenerAttached) {
-        window.addEventListener("deviceorientationabsolute", handleDeviceOrientation, true);
-        window.addEventListener("deviceorientation", handleDeviceOrientation, true);
-        compassListenerAttached = true;
-      }
-      applyMapCompassTransform();
-      drawRadar();
-    }
-
-    function disableCompass() {
-      compassEnabled = false;
-      compassHeadingDeg = 0;
-      compassBtn.textContent = "Compass: Off";
-      compassBtn.classList.remove("active");
-      if (compassListenerAttached) {
-        window.removeEventListener("deviceorientationabsolute", handleDeviceOrientation, true);
-        window.removeEventListener("deviceorientation", handleDeviceOrientation, true);
-        compassListenerAttached = false;
-      }
-      applyMapCompassTransform();
-      drawRadar();
-    }
     function stopGps() {
       if (watchId !== null) {
         navigator.geolocation.clearWatch(watchId);
@@ -1159,8 +1110,12 @@ GPS html-v2.html
       const usableRadius = Math.min(rect.width, rect.height) * 0.44;
       const pxPerYard = usableRadius / MAX_YARDS;
 
-      radarAimYards.dx -= (e.clientX - dragState.x) / pxPerYard;
-      radarAimYards.dy -= (e.clientY - dragState.y) / pxPerYard;
+      const rawDx = -(e.clientX - dragState.x) / pxPerYard;
+      const rawDy = -(e.clientY - dragState.y) / pxPerYard;
+      const rotated = compassEnabled ? rotateYards(rawDx, rawDy, -compassHeadingDeg) : { dx: rawDx, dy: rawDy };
+
+      radarAimYards.dx += rotated.dx;
+      radarAimYards.dy += rotated.dy;
       dragState = { x: e.clientX, y: e.clientY };
       updateReadouts();
       drawRadar();
@@ -1190,7 +1145,10 @@ GPS html-v2.html
           readoutEl.textContent = "Waiting for GPS lock...";
           return;
         }
-        coords = offsetYardsToLatLon(currentPos.lat, currentPos.lon, radarAimYards.dx, radarAimYards.dy);
+        const aimOffset = compassEnabled
+          ? rotateYards(radarAimYards.dx, radarAimYards.dy, compassHeadingDeg)
+          : radarAimYards;
+        coords = offsetYardsToLatLon(currentPos.lat, currentPos.lon, aimOffset.dx, aimOffset.dy);
       }
 
       const newPin = {
@@ -1272,33 +1230,51 @@ GPS html-v2.html
       readoutEl.textContent = "Center crosshair to aim";
     });
 
+    async function requestWakeLock() {
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeBtn.textContent = "Wake: On";
+      wakeBtn.classList.add("active");
+      wakeLock.addEventListener("release", () => {
+        wakeLock = null;
+        if (!wakeLockWanted) {
+          wakeBtn.textContent = "Wake: Off";
+          wakeBtn.classList.remove("active");
+        }
+      });
+    }
+
     wakeBtn.addEventListener("click", async () => {
       if (!("wakeLock" in navigator)) {
         readoutEl.textContent = "Wake Lock not supported";
         return;
       }
       try {
-        if (!wakeLock) {
-          wakeLock = await navigator.wakeLock.request("screen");
-          wakeBtn.textContent = "Wake: On";
-          wakeBtn.classList.add("active");
-          wakeLock.addEventListener("release", () => {
-            wakeLock = null;
-            wakeBtn.textContent = "Wake: Off";
-            wakeBtn.classList.remove("active");
-          });
+        if (!wakeLockWanted) {
+          wakeLockWanted = true;
+          await requestWakeLock();
         } else {
-          await wakeLock.release();
+          wakeLockWanted = false;
+          if (wakeLock) await wakeLock.release();
           wakeLock = null;
+          wakeBtn.textContent = "Wake: Off";
+          wakeBtn.classList.remove("active");
         }
-      } catch (e) {
+      } catch {
+        wakeLockWanted = false;
         readoutEl.textContent = "Wake Lock blocked";
+      }
+    });
+
+    document.addEventListener("visibilitychange", async () => {
+      if (document.visibilityState === "visible" && wakeLockWanted && !wakeLock && "wakeLock" in navigator) {
+        try {
+          await requestWakeLock();
+        } catch {}
       }
     });
 
     document.getElementById("backToScorecardBtn").addEventListener("click", () => {
       window.close();
-      // Fallback in case the browser blocks closing the tab
       setTimeout(() => {
         window.location.href = "https://script.google.com/macros/s/AKfycbwt7iz1lKh90odBLBJp41qrg_nSQruHxBMbZxBVUOUx2kl_zfLMSk_smSnnp_W5nnIr/exec";
       }, 150);
@@ -1311,4 +1287,4 @@ GPS html-v2.html
   </script>
 </body>
 </html>
-Displaying GPS html-v2.html.
+```[cite: 1]
