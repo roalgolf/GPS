@@ -154,7 +154,12 @@ GPS html-v2.html
       z-index: 0;
       background: var(--dk-green);
     }
-
+    
+    body.map-mode #map {
+      transform-origin: center center;
+      transition: transform 0.12s linear;
+    }
+    
     canvas#radar {
       position: relative;
       width: 100%;
@@ -820,6 +825,16 @@ GPS html-v2.html
       drawRadar();
     }
 
+    function applyMapCompassTransform() {
+      const mapEl = document.getElementById("map");
+      if (!mapEl) return;
+      if (mapEnabled && compassEnabled) {
+        mapEl.style.transform = `scale(1.45) rotate(${-compassHeadingDeg}deg)`;
+      } else {
+        mapEl.style.transform = "";
+      }
+    }
+    
     function disableCompass() {
       compassEnabled = false;
       compassHeadingDeg = 0;
